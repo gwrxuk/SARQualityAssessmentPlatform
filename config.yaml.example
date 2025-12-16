@@ -1,0 +1,68 @@
+# SAR QA Platform Configuration
+# Copy this file to config.yaml and customize for your project
+
+# Project identification
+project_name: "SAR QA Project"
+workspace_dir: "./workspace"
+input_dir: "./input"
+output_dir: "./output"
+archive_dir: "./archive"
+
+# Analyst information
+analyst_name: ""
+organization: ""
+
+# Quality thresholds
+quality:
+  # Radiometric thresholds
+  min_signal_to_noise: 10.0        # dB - minimum acceptable SNR
+  max_noise_equivalent_sigma: -20.0  # dB - maximum NESZ
+  min_dynamic_range: 30.0          # dB - minimum dynamic range
+  
+  # Geometric thresholds
+  max_geolocation_error: 10.0      # meters - maximum geolocation RMSE
+  max_orthorectification_rmse: 5.0 # meters
+  
+  # Data quality thresholds
+  max_missing_data_percent: 5.0    # percentage
+  max_saturated_pixels_percent: 1.0
+  min_valid_pixels_percent: 90.0
+  
+  # Artifact thresholds
+  speckle_threshold: 2.5           # coefficient of variation
+  sidelobe_threshold: -13.0        # dB
+  ambiguity_threshold: -20.0       # dB
+
+# Processing parameters
+processing:
+  # Speckle filtering
+  speckle_filter: "lee"            # Options: lee, frost, gamma_map, refined_lee, median
+  speckle_window_size: 7           # Must be odd number
+  
+  # Calibration
+  calibration_type: "sigma0"       # Options: sigma0, beta0, gamma0
+  terrain_correction: true
+  
+  # DEM settings
+  dem_source: "SRTM"               # Options: SRTM, ASTER, COPERNICUS
+  interpolation_method: "bilinear"
+  
+  # Change detection
+  change_threshold: 0.3            # Normalized change threshold
+  min_change_area: 100.0           # Minimum change region size (m²)
+
+# Output settings
+output:
+  report_format: "html"            # Options: html, pdf, markdown
+  include_thumbnails: true
+  thumbnail_size: [512, 512]
+  
+  # Export formats
+  export_formats:
+    - "geotiff"
+    - "png"
+  compress_outputs: true
+  
+  # Archive organization
+  archive_structure: "date"        # Options: date, sensor, project
+

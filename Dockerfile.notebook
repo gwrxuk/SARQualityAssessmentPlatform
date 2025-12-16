@@ -1,0 +1,93 @@
+# SAR QA Platform - Jupyter Notebook Environment
+# For interactive analysis and development
+
+FROM python:3.11-slim-bookworm
+
+LABEL maintainer="SAR QA Platform"
+LABEL description="SAR QA Platform with Jupyter Lab for interactive analysis"
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    gcc \
+    g++ \
+    libgdal-dev \
+    gdal-bin \
+    libgeos-dev \
+    libproj-dev \
+    libspatialindex-dev \
+    libhdf5-dev \
+    libnetcdf-dev \
+    pkg-config \
+    # For weasyprint
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libcairo2 \
+    # Fonts
+    fonts-liberation \
+    fonts-dejavu-core \
+    # Git for version control
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set GDAL environment
+ENV GDAL_CONFIG=/usr/bin/gdal-config
+ENV CPLUS_INCLUDE_PATH=/usr/include/gdal
+ENV C_INCLUDE_PATH=/usr/include/gdal
+
+# Create user
+RUN useradd --create-home --shell /bin/bash sarqa
+USER sarqa
+WORKDIR /home/sarqa
+
+# Create virtual environment
+RUN python -m venv /home/sarqa/venv
+ENV PATH="/home/sarqa/venv/bin:$PATH"
+
+# Upgrade pip
+RUN pip install --no-cache-dir --upgrade pip wheel setuptools
+
+# Copy requirements
+COPY --chown=sarqa:sarqa requirements.txt /tmp/requirements.txt
+
+# Install dependencies
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+# Install Jupyter and visualization extras
+RUN pip install --no-cache-dir \
+    jupyterlab>=4.0.0 \
+    ipywidgets>=8.0.0 \
+    jupyter-server-proxy \
+    ipympl \
+    voila \
+    nbconvert
+
+# Copy and install the package
+COPY --chown=sarqa:sarqa . /app
+WORKDIR /app
+RUN pip install --no-cache-dir -e .
+
+# Create directories
+RUN mkdir -p /home/sarqa/notebooks /home/sarqa/.jupyter
+
+# Jupyter configuration
+RUN echo "c.ServerApp.ip = '0.0.0.0'" >> /home/sarqa/.jupyter/jupyter_server_config.py \
+    && echo "c.ServerApp.port = 8888" >> /home/sarqa/.jupyter/jupyter_server_config.py \
+    && echo "c.ServerApp.open_browser = False" >> /home/sarqa/.jupyter/jupyter_server_config.py \
+    && echo "c.ServerApp.allow_root = False" >> /home/sarqa/.jupyter/jupyter_server_config.py \
+    && echo "c.ServerApp.token = ''" >> /home/sarqa/.jupyter/jupyter_server_config.py \
+    && echo "c.ServerApp.password = ''" >> /home/sarqa/.jupyter/jupyter_server_config.py
+
+WORKDIR /home/sarqa/notebooks
+
+# Expose Jupyter port
+EXPOSE 8888
+
+# Environment
+ENV PYTHONUNBUFFERED=1
+ENV SAR_QA_HOME=/app
+ENV SAR_QA_DATA=/data
+
+# Start Jupyter Lab
+CMD ["jupyter", "lab"]
+

@@ -1,0 +1,87 @@
+# Git
+.git
+.gitignore
+.github
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+.eggs
+*.egg
+dist
+build
+.pytest_cache
+.coverage
+htmlcov
+.tox
+.nox
+
+# Virtual environments
+venv
+.venv
+env
+ENV
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# Documentation
+docs/_build
+site
+
+# Project data (mount these instead)
+data/
+workspace/
+output/
+archive/
+input/
+sample_data/
+example_output/
+
+# Large files
+*.tif
+*.tiff
+*.geotiff
+*.nc
+*.nc4
+*.SAFE
+
+# Reports (generated)
+*.html
+reports/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.docker
+
+# Notebooks (mount separately)
+notebooks/
+*.ipynb
+.ipynb_checkpoints
+
+# Tests (optional - include if you want tests in container)
+# tests/
+
+# Misc
+README.md
+LICENSE
+CONTRIBUTING.md
+*.md
+

@@ -1,0 +1,139 @@
+version: '3.8'
+
+services:
+  # ==========================================================================
+  # SAR QA Platform - Main Service
+  # ==========================================================================
+  sar-qa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: sar-qa-platform:latest
+    container_name: sar-qa
+    
+    # Mount data directories
+    volumes:
+      - ./data/input:/data/input:ro          # Input SAR files (read-only)
+      - ./data/output:/data/output           # Analysis outputs
+      - ./data/workspace:/data/workspace     # Working directory
+      - ./data/archive:/data/archive         # Archived results
+      - ./config.yaml:/app/config.yaml:ro    # Configuration file
+    
+    # Environment variables
+    environment:
+      - SAR_QA_LOG_LEVEL=INFO
+      - PYTHONUNBUFFERED=1
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 8G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    
+    # Keep container running for interactive use
+    stdin_open: true
+    tty: true
+    
+    # Override default command for interactive shell
+    # command: ["bash"]
+
+  # ==========================================================================
+  # SAR QA Analysis Worker - For batch processing
+  # ==========================================================================
+  sar-qa-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: sar-qa-platform:latest
+    container_name: sar-qa-worker
+    
+    volumes:
+      - ./data/input:/data/input:ro
+      - ./data/output:/data/output
+      - ./data/workspace:/data/workspace
+      - ./config.yaml:/app/config.yaml:ro
+    
+    environment:
+      - SAR_QA_LOG_LEVEL=INFO
+      - SAR_QA_BATCH_MODE=true
+    
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+    
+    # Run batch analysis script
+    entrypoint: ["python"]
+    command: ["-m", "sar_qa.batch"]
+    
+    profiles:
+      - batch
+
+  # ==========================================================================
+  # Jupyter Notebook Server - For interactive analysis
+  # ==========================================================================
+  sar-qa-notebook:
+    build:
+      context: .
+      dockerfile: Dockerfile.notebook
+    image: sar-qa-notebook:latest
+    container_name: sar-qa-notebook
+    
+    ports:
+      - "8888:8888"
+    
+    volumes:
+      - ./data:/data
+      - ./notebooks:/home/sarqa/notebooks
+      - ./config.yaml:/app/config.yaml:ro
+    
+    environment:
+      - JUPYTER_ENABLE_LAB=yes
+      - SAR_QA_LOG_LEVEL=DEBUG
+    
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 8G
+    
+    profiles:
+      - notebook
+
+  # ==========================================================================
+  # Report Viewer - Simple HTTP server for viewing HTML reports
+  # ==========================================================================
+  report-viewer:
+    image: nginx:alpine
+    container_name: sar-qa-reports
+    
+    ports:
+      - "8080:80"
+    
+    volumes:
+      - ./data/output/reports:/usr/share/nginx/html:ro
+    
+    profiles:
+      - reports
+
+# ==========================================================================
+# Networks
+# ==========================================================================
+networks:
+  default:
+    name: sar-qa-network
+
+# ==========================================================================
+# Named Volumes (optional, for persistent storage)
+# ==========================================================================
+volumes:
+  sar-data:
+    driver: local
+
